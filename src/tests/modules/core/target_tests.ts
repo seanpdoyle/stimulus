@@ -165,6 +165,33 @@ export default class TargetTests extends ControllerTestCase(TargetController) {
     this.assert.ok(element.isConnected, "element is still present in document")
   }
 
+  async "test [target]Connected() and [target]Disconnected() fire when the controller element is replaced"() {
+    const { element } = this.controller
+    const connectedClass = "connected"
+    const disconnectedClass = "disconnected"
+
+    this.controller.inputTargetConnectedCallCountValue = 0
+    this.controller.inputTargetDisconnectedCallCountValue = 1
+
+    const originalTarget = this.controller.inputTarget
+    const replacement = document.createElement("div")
+    replacement.setAttribute("data-controller", this.identifier.toString())
+    replacement.setAttribute(`data-${this.identifier}-connected-class`, connectedClass)
+    replacement.setAttribute(`data-${this.identifier}-disconnected-class`, disconnectedClass)
+    replacement.insertAdjacentHTML("beforeend", `
+      <textarea data-${this.identifier}-target="input" id="input1"></textarea>
+    `)
+    element.replaceWith(replacement)
+    await this.nextFrame
+
+    const target = this.fixtureElement.querySelector("#input1")
+
+    this.assert.ok(!!target)
+    this.assert.ok(!!originalTarget)
+    this.assert.ok(target!.classList.contains(connectedClass))
+    this.assert.ok(originalTarget!.classList.contains(disconnectedClass))
+  }
+
   async "test [target]Connected() and [target]Disconnected() do not loop infinitely"() {
     this.controller.element.insertAdjacentHTML("beforeend", `
       <div data-${this.identifier}-target="recursive" id="recursive2"></div>
